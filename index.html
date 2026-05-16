@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html class="atlas-theme" data-theme="dark" lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="/assets/atlas-theme.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>文件穿梭舱 | atlas-ai.top</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #0a0e17 0%, #1a1f2e 100%);
+    color: #fff;
+    min-height: 100vh;
+    padding: 20px;
+}
+.container { max-width: 800px; margin: 0 auto; }
+h1 {
+    text-align: center;
+    margin-bottom: 6px;
+    background: linear-gradient(45deg, #00f3ff, #b967ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.8rem;
+}
+.subtitle { text-align: center; color: #a0aec0; margin-bottom: 30px; font-size: 0.95rem; }
+.card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+.card-title {
+    font-size: 1.1rem;
+    margin-bottom: 16px;
+    color: #00f3ff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.upload-area {
+    border: 2px dashed rgba(0, 243, 255, 0.3);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.upload-area:hover, .upload-area.dragover {
+    border-color: #00f3ff;
+    background: rgba(0, 243, 255, 0.05);
+}
+.upload-area .icon { font-size: 2.2rem; margin-bottom: 8px; }
+.upload-area .hint {
+    color: #718096;
+    font-size: 0.85rem;
+    margin-top: 8px;
+}
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    margin-top: 16px;
+    overflow: hidden;
+    display: none;
+}
+.progress-bar.active { display: block; }
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f3ff, #b967ff);
+    width: 0%;
+    transition: width 0.2s ease;
+}
+.progress-text {
+    font-size: 0.8rem;
+    color: #a0aec0;
+    margin-top: 6px;
+    text-align: center;
+    display: none;
+}
+.progress-text.active { display: block; }
+
+.message {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    display: none;
+    font-size: 0.95rem;
+}
+.message.success {
+    display: block;
+    background: rgba(0, 255, 157, 0.1);
+    border: 1px solid rgba(0, 255, 157, 0.3);
+    color: #00ff9d;
+}
+.message.error {
+    display: block;
+    background: rgba(255, 45, 149, 0.1);
+    border: 1px solid rgba(255, 45, 149, 0.3);
+    color: #ff2d95;
+}
+
+.empty-state { text-align: center; padding: 36px; color: #718096; }
+.empty-state p:first-child { font-size: 1.1rem; }
+.empty-state p:last-child { font-size: 0.85rem; margin-top: 8px; }
+
+.file-list { list-style: none; }
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    gap: 12px;
+}
+.file-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.file-icon { font-size: 1.6rem; }
+.file-meta { min-width: 0; }
+.file-name { font-weight: 500; word-break: break-all; color: #e2e8f0; }
+.file-size { color: #718096; font-size: 0.8rem; margin-top: 2px; }
+.file-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: inline-block;
+    transition: opacity 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.btn:active { opacity: 0.8; }
+.btn-primary {
+    background: linear-gradient(45deg, #00f3ff, #b967ff);
+    color: #0a0e17;
+    font-weight: 600;
+}
+.btn-danger {
+    background: rgba(255, 45, 149, 0.15);
+    color: #ff2d95;
+    border: 1px solid rgba(255, 45, 149, 0.3);
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+.page-btn {
+    padding: 6px 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #e2e8f0;
+    transition: all 0.2s;
+}
+.page-btn:hover:not(:disabled) {
+    border-color: #00f3ff;
+    color: #00f3ff;
+}
+.page-btn.active {
+    background: linear-gradient(45deg, #00f3ff, #b967ff);
+    color: #0a0e17;
+    border-color: transparent;
+    font-weight: 600;
+}
+.page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.page-ellipsis {
+    color: #718096;
+    font-size: 0.85rem;
+    padding: 0 4px;
+}
+.page-info {
+    font-size: 0.85rem;
+    color: #718096;
+    margin-left: 8px;
+}
+
+.url-box {
+    background: rgba(0, 0, 0, 0.25);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9rem;
+    color: #00f3ff;
+    margin-top: 10px;
+    word-break: break-all;
+}
+.url-hint {
+    color: #a0aec0;
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+footer {
+    margin-top: 20px;
+    font-size: 0.8rem;
+    color: #718096;
+    text-align: center;
+}
+.back-home {
+    margin-top: 10px;
+    display: inline-block;
+    color: #00f3ff;
+    text-decoration: none;
+    font-size: 0.85rem;
+    border-bottom: 1px dashed rgba(0, 243, 255, 0.35);
+}
+.back-home:hover { border-bottom-style: solid; }
+
+@media (max-width: 480px) {
+    h1 { font-size: 1.5rem; }
+    .card { padding: 18px; }
+    .file-item { flex-direction: column; align-items: flex-start; }
+    .file-actions { width: 100%; justify-content: flex-end; }
+}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  if(document.querySelector('.atlas-nav')) return;
+  var nav = document.createElement('nav');
+  nav.className = 'atlas-nav';
+  nav.innerHTML = '<div class="atlas-nav-inner"><a href="/" class="atlas-nav-logo">ATLAS</a><div class="atlas-nav-links"><a href="/">首页</a><a href="https://github.com/atlas" target="_blank">GitHub</a><button class="atlas-theme-toggle" onclick="AtlasTheme.toggle()" title="切换主题">🌙</button></div></div>';
+  document.body.insertBefore(nav, document.body.firstChild);
+  var spacer = document.createElement('div');
+  spacer.style.height = '60px';
+  document.body.insertBefore(spacer, nav.nextSibling);
+})();
+</script>
+<div class="container">
+    <h1>📁 文件穿梭舱</h1>
+    <p class="subtitle">在设备之间自由传输文件</p>
+
+    <div id="message" class="message"></div>
+
+    <div class="card">
+        <div class="card-title">📤 上传文件</div>
+        <div class="upload-area" id="uploadArea">
+            <div class="icon">☁️</div>
+            <div>点击选择文件或拖拽文件到此处</div>
+            <div class="hint">支持任何文件类型，单个文件最大 100MB</div>
+        </div>
+        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">0%</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            📥 文件列表
+            <span id="fileCount" style="color:#718096;font-size:0.9rem;font-weight:400;"></span>
+        </div>
+        <div id="fileList">
+            <div class="empty-state">
+                <p>暂无文件</p>
+                <p>上传的文件将显示在这里</p>
+            </div>
+        </div>
+        <div class="pagination" id="filePagination" style="display: none;"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">🔗 访问地址</div>
+        <p class="url-hint">电脑/手机均可通过以下地址访问此页面：</p>
+        <div class="url-box" id="serverUrl">https://atlas-ai.top/share/</div>
+        <p class="url-hint" style="margin-top:10px;">终端直接下载示例：</p>
+        <div class="url-box" id="curlExample">curl -O https://atlas-ai.top/share/download/文件名</div>
+    </div>
+
+    <footer>
+        atlas-ai.top · 文件存储在服务器本地<br>
+        <a class="back-home" href="/">← 返回时空隧道入口</a>
+    </footer>
+</div>
+
+<input type="file" id="fileInput" style="display:none" multiple>
+
+<script>
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+const message = document.getElementById('message');
+
+let allFiles = [];
+let fileCurrentPage = 1;
+const FILE_PAGE_SIZE = 20;
+
+function esc(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str);
+    return div.innerHTML;
+}
+
+function showMessage(text, type) {
+    message.textContent = text;
+    message.className = 'message ' + (type || 'success');
+    setTimeout(() => { message.className = 'message'; }, 3000);
+}
+
+function loadFiles() {
+    fetch('./api/files')
+        .then(r => r.json())
+        .then(files => {
+            allFiles = files || [];
+            renderFileList();
+        })
+        .catch(err => {
+            showMessage('加载文件列表失败: ' + err, 'error');
+        });
+}
+
+function renderFileList() {
+    const fileListEl = document.getElementById('fileList');
+    const files = allFiles;
+    const countEl = document.getElementById('fileCount');
+    countEl.textContent = files.length > 0 ? '(' + files.length + ' 个文件)' : '';
+
+    if (files.length === 0) {
+        fileListEl.innerHTML = '<div class="empty-state"><p>暂无文件</p><p>上传的文件将显示在这里</p></div>';
+        document.getElementById('filePagination').style.display = 'none';
+        return;
+    }
+
+    const totalPages = Math.ceil(files.length / FILE_PAGE_SIZE);
+    if (fileCurrentPage > totalPages) fileCurrentPage = totalPages || 1;
+    const start = (fileCurrentPage - 1) * FILE_PAGE_SIZE;
+    const pageFiles = files.slice(start, start + FILE_PAGE_SIZE);
+
+    let html = '<ul class="file-list">';
+    for (const f of pageFiles) {
+        const encodedName = encodeURIComponent(f.name).replace(/'/g, '%27');
+        html += '<li class="file-item">' +
+            '<div class="file-info">' +
+                '<span class="file-icon">📄</span>' +
+                '<div class="file-meta">' +
+                    '<div class="file-name">' + esc(f.name) + '</div>' +
+                    '<div class="file-size">' + esc(f.size) + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="file-actions">' +
+                '<a class="btn btn-primary" href="./download/' + encodedName + '">下载</a>' +
+                '<button class="btn btn-danger" data-filename="' + encodedName + '" onclick="deleteFile(this)">删除</button>' +
+            '</div>' +
+        '</li>';
+    }
+    html += '</ul>';
+    fileListEl.innerHTML = html;
+    renderPagination(files.length);
+}
+
+function renderPagination(total) {
+    const pagination = document.getElementById('filePagination');
+    const totalPages = Math.ceil(total / FILE_PAGE_SIZE);
+    if (totalPages <= 1) {
+        pagination.style.display = 'none';
+        pagination.innerHTML = '';
+        return;
+    }
+    pagination.style.display = 'flex';
+
+    let html = '<button class="page-btn" onclick="goToPage(' + (fileCurrentPage - 1) + ')"' + (fileCurrentPage === 1 ? ' disabled' : '') + '>上一页</button>';
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= fileCurrentPage - 1 && i <= fileCurrentPage + 1)) {
+            html += '<button class="page-btn ' + (i === fileCurrentPage ? 'active' : '') + '" onclick="goToPage(' + i + ')">' + i + '</button>';
+        } else if (i === fileCurrentPage - 2 || i === fileCurrentPage + 2) {
+            html += '<span class="page-ellipsis">...</span>';
+        }
+    }
+    html += '<button class="page-btn" onclick="goToPage(' + (fileCurrentPage + 1) + ')"' + (fileCurrentPage === totalPages ? ' disabled' : '') + '>下一页</button>';
+    html += '<span class="page-info">共 ' + total + ' 条, 第 ' + fileCurrentPage + '/' + totalPages + ' 页</span>';
+    pagination.innerHTML = html;
+}
+
+function goToPage(page) {
+    const totalPages = Math.ceil(allFiles.length / FILE_PAGE_SIZE);
+    if (page < 1 || page > totalPages) return;
+    fileCurrentPage = page;
+    renderFileList();
+}
+
+function deleteFile(btn) {
+    const filename = decodeURIComponent(btn.getAttribute('data-filename'));
+    if (!confirm('确定要删除文件 "' + filename + '" 吗？')) return;
+    fetch('./api/delete/' + encodeURIComponent(filename), { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            showMessage(data.message, data.success ? 'success' : 'error');
+            if (data.success) {
+                const totalPages = Math.ceil((allFiles.length - 1) / FILE_PAGE_SIZE);
+                if (fileCurrentPage > totalPages) fileCurrentPage = totalPages || 1;
+            }
+            loadFiles();
+        })
+        .catch(err => {
+            showMessage('删除失败: ' + err, 'error');
+        });
+}
+
+function uploadFiles(files) {
+    const fd = new FormData();
+    for (const file of files) fd.append('files', file);
+
+    progressBar.classList.add('active');
+    progressText.classList.add('active');
+    progressFill.style.width = '0%';
+    progressText.textContent = '0%';
+
+    const xhr = new XMLHttpRequest();
+    xhr.upload.addEventListener('progress', e => {
+        if (e.lengthComputable) {
+            const pct = Math.round(e.loaded / e.total * 100);
+            progressFill.style.width = pct + '%';
+            progressText.textContent = pct + '%';
+        }
+    });
+    xhr.addEventListener('load', () => {
+        progressBar.classList.remove('active');
+        progressText.classList.remove('active');
+        try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300 && data.success) {
+                showMessage(data.message, 'success');
+                loadFiles();
+            } else {
+                showMessage(data.message || '上传失败', 'error');
+            }
+        } catch (e) {
+            showMessage('服务器返回异常', 'error');
+        }
+    });
+    xhr.addEventListener('error', () => {
+        progressBar.classList.remove('active');
+        progressText.classList.remove('active');
+        showMessage('网络错误，请重试', 'error');
+    });
+    xhr.addEventListener('abort', () => {
+        progressBar.classList.remove('active');
+        progressText.classList.remove('active');
+        showMessage('上传已取消', 'error');
+    });
+    xhr.open('POST', './api/upload');
+    xhr.send(fd);
+}
+
+uploadArea.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+    if (e.target.files.length > 0) uploadFiles(e.target.files);
+    fileInput.value = '';
+});
+uploadArea.addEventListener('dragover', e => {
+    e.preventDefault();
+    uploadArea.classList.add('dragover');
+});
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('dragover');
+});
+uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) uploadFiles(e.dataTransfer.files);
+});
+
+// Set current URL in info card
+const currentUrl = window.location.origin + window.location.pathname;
+document.getElementById('serverUrl').textContent = currentUrl;
+document.getElementById('curlExample').textContent = 'curl -O ' + currentUrl + 'download/文件名';
+
+loadFiles();
+</script>
+<footer class="atlas-footer"><div class="atlas-footer-inner"><p style="margin-bottom:8px;"><a href="https://beian.miit.gov.cn/" target="_blank">陕ICP备2026008411号</a></p><p>Copyright &copy; 2016-2026 Atlas. All rights reserved.</p></div></footer><script src="/assets/atlas-theme.js"></script>
+</body>
+</html>
